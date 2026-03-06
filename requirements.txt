@@ -1,0 +1,5 @@
+requests
+dotenv
+ssl
+base64
+json
