@@ -141,6 +141,7 @@ Search repositories using a **specific Docker image**.
 Script:
 
 ```
+search-for-openjdk8-docker-image.py
 search-for-specific-docker-image.py
 ```
 

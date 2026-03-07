@@ -18,10 +18,18 @@ SNI_HOSTNAME = os.getenv("SNI_HOSTNAME")
 VERIFY_TLS = True
 
 # ===============================
+# SEARCH CONFIGURATION
+# ===============================
+
+# Change only this variable for different searches
+SEARCH_KEYWORDS = ["openjdk:8"]
+#SEARCH_KEYWORDS = ["openjdk:17"]
+
+# ===============================
 # GLOBAL RESULTS
 # ===============================
 
-openjdk8_repos = []
+matched_repos = []
 
 # ===============================
 # SNI Adapter
@@ -55,10 +63,12 @@ if SNI_HOSTNAME:
 # ===============================
 
 def get_all_projects():
+
     projects = []
     page = 1
 
     while True:
+
         response = session.get(
             f"{BASE_URL}/api/v4/projects",
             params={"per_page": 100, "page": page, "simple": True},
@@ -67,6 +77,7 @@ def get_all_projects():
         )
 
         response.raise_for_status()
+
         data = response.json()
 
         if not data:
@@ -85,9 +96,11 @@ def get_all_projects():
 def extract_base_image(dockerfile_content):
 
     for line in dockerfile_content.splitlines():
+
         line = line.strip()
 
         if line.startswith("FROM"):
+
             parts = line.split()
 
             if len(parts) >= 2:
@@ -97,17 +110,22 @@ def extract_base_image(dockerfile_content):
 
 
 # ===============================
-# CHECK IF OPENJDK8
+# IMAGE MATCH CHECK
 # ===============================
 
-def is_openjdk8(image):
+def image_matches_keywords(image):
 
     if not image:
         return False
 
     image = image.lower()
 
-    return "openjdk" in image and "8" in image
+    for keyword in SEARCH_KEYWORDS:
+
+        if keyword.lower() not in image:
+            return False
+
+    return True
 
 
 # ===============================
@@ -136,8 +154,8 @@ def analyze_dockerfile(project_id, repo_path, ref):
 
     base_image = extract_base_image(decoded)
 
-    if is_openjdk8(base_image):
-        openjdk8_repos.append((repo_path, base_image))
+    if image_matches_keywords(base_image):
+        matched_repos.append((repo_path, base_image))
 
 
 # ===============================
@@ -154,6 +172,7 @@ def process_projects(projects):
             continue
 
         project_id = p["id"]
+
         default_branch = p.get("default_branch") or "main"
 
         analyze_dockerfile(project_id, full_path, default_branch)
@@ -173,9 +192,9 @@ if __name__ == "__main__":
 
     process_projects(projects)
 
-    print("\nRepos using OpenJDK 8:\n")
+    print(f"\nRepositories matching keywords {SEARCH_KEYWORDS}:\n")
 
-    for repo, image in openjdk8_repos:
+    for repo, image in matched_repos:
         print(f"{repo}  -->  {image}")
 
-    print("\nTotal OpenJDK 8 Repositories:", len(openjdk8_repos))
+    print("\nTotal Matching Repositories:", len(matched_repos))
